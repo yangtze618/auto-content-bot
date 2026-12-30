@@ -6,6 +6,7 @@ import glob
 import json
 import logging
 import os
+import re
 import time
 
 from src.utils import today_str, today_cn
@@ -16,15 +17,22 @@ OUTPUT_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "output")
 MAX_AGE_DAYS = 7  # Keep articles for this many days
 
 
-def save_article(title: str, content: str, category: str = "") -> str:
+def sanitize_filename(name: str) -> str:
+    """清理文件名中的非法字符，兼容 Windows 和 Linux。"""
+    clean = re.sub(r'[\\/:*?"<>|\r\n\t]+', "_", str(name))
+    clean = clean.strip(" .")
+    return clean[:40] if clean else "article"
+
+
+def save_article(title: str, content: str, category: str = "curator") -> str:
     """
     Save article as a Markdown file in output/.
     Includes a plain-text copy for easy phone copy-paste.
     """
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-    safe_title = title.replace("/", "_").replace("\\", "_").replace("?", "_")[:40]
-    safe_cat = category if category else "article"
+    safe_title = sanitize_filename(title)
+    safe_cat = sanitize_filename(category) if category else "curator"
     date_str = today_str()
 
     # 1. Markdown file (nicely formatted)
@@ -58,22 +66,22 @@ def save_daily_bundle(articles: list[dict]) -> str:
     bundle_path = os.path.join(OUTPUT_DIR, f"{date_str}_每日发布.txt")
 
     lines = [
-        f"══════════════════════════════════",
-        f"  今日发布内容 - {today_cn()}",
+        "══════════════════════════════════",
+        f"  今日策展内容 - {today_cn()}",
         f"  共 {len(articles)} 篇文章",
-        f"══════════════════════════════════",
+        "══════════════════════════════════",
         "",
     ]
 
     for i, art in enumerate(articles, 1):
-        lines.append(f"╔══════════════════════════════════╗")
+        lines.append("╔══════════════════════════════════╗")
         lines.append(f"║  第{i}篇                          ║")
-        lines.append(f"╚══════════════════════════════════╝")
+        lines.append("╚══════════════════════════════════╝")
         lines.append("")
         lines.append(f"【标题】{art['title']}")
         lines.append("")
         lines.append("【正文】")
-        lines.append(art['content'])
+        lines.append(art["content"])
         lines.append("")
         lines.append("---")
         lines.append("")
